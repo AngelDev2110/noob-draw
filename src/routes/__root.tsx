@@ -35,8 +35,8 @@ function TopBar() {
   );
 
   return (
-    <header className="sticky top-0 z-40 h-14 border-b border-border/80 bg-background/85 backdrop-blur-md">
-      <div className="mx-auto flex h-full w-full max-w-6xl items-center justify-between px-4 sm:px-6">
+    <header className="sticky top-0 z-40 h-12 border-b border-border/80 bg-background/85 backdrop-blur-md">
+      <div className="mx-auto flex h-full w-full max-w-6xl items-center justify-between px-3 sm:px-6">
         {isInRoom ? (
           <div className="flex items-center">{brand}</div>
         ) : (
@@ -64,9 +64,9 @@ function RootComponent() {
         <SoundSettingsProvider>
           <TooltipProvider>
             <GlobalSoundEffects />
-            <div className="flex min-h-dvh flex-col bg-background text-foreground">
+            <div className="studio-backdrop flex min-h-dvh flex-col text-foreground">
               <TopBar />
-              <main className="flex flex-1 flex-col items-center justify-center px-4 py-6 sm:px-6 sm:py-10">
+              <main className="flex min-h-0 flex-1 flex-col items-center justify-center px-3 py-3 sm:px-6 sm:py-4">
                 <Outlet />
               </main>
             </div>

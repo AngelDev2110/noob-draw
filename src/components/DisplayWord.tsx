@@ -20,7 +20,7 @@ export function WordDisplay({
         <span className="text-[0.6875rem] font-medium tracking-wider text-muted-foreground uppercase">
           Draw this
         </span>
-        <span className="font-mono text-lg font-semibold tracking-[0.18em] text-primary sm:text-xl">
+        <span className="font-mono text-base font-semibold tracking-[0.16em] text-primary sm:text-lg">
           {word.toUpperCase()}
         </span>
       </div>

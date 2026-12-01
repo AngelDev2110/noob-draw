@@ -200,6 +200,35 @@
   }
 }
 
+.studio-backdrop {
+  background-color: var(--background);
+  background-image:
+    radial-gradient(
+      circle at 50% -10%,
+      color-mix(in oklch, var(--primary) 7%, transparent) 0%,
+      transparent 52%
+    ),
+    radial-gradient(
+      color-mix(in oklch, var(--foreground) 10%, transparent) 1px,
+      transparent 1px
+    );
+  background-size:
+    100% 100%,
+    24px 24px;
+  background-position:
+    0 0,
+    12px 12px;
+}
+
+.canvas-stage {
+  container-type: size;
+}
+
+.canvas-frame {
+  width: min(100cqw, calc(100cqh * 4 / 3));
+  height: min(100cqh, calc(100cqw * 3 / 4));
+}
+
 .studio-scroll {
   scrollbar-width: thin;
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);

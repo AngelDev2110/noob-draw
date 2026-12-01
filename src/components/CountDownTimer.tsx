@@ -15,7 +15,7 @@ export function CountdownTimer({
       role="timer"
       aria-label={`${secondsLeft} seconds remaining`}
       className={cn(
-        "inline-flex h-9 min-w-[3.5rem] items-center justify-center gap-1.5 rounded-md border px-2.5 font-mono text-sm font-semibold tabular-nums transition-colors",
+        "inline-flex h-8 min-w-[3.25rem] items-center justify-center gap-1.5 rounded-md border px-2 font-mono text-xs font-semibold tabular-nums transition-colors sm:h-9 sm:px-2.5 sm:text-sm",
         isUrgent
           ? "border-destructive/45 bg-destructive/12 text-destructive"
           : "border-border bg-muted/60 text-foreground",

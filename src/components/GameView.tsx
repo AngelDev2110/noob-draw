@@ -108,9 +108,9 @@ export function GameView({
     <>
       <CorrectGuessOverlay announcement={announcement} />
 
-      <div className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-stretch">
-        <div className="flex min-w-0 flex-col gap-3">
-          <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 rounded-xl border border-border bg-card px-3.5 py-2.5 shadow-xs sm:px-4">
+      <div className="mx-auto grid min-h-0 w-full max-w-6xl flex-1 grid-cols-1 grid-rows-[minmax(0,1.45fr)_minmax(150px,0.75fr)] gap-2.5 lg:grid-cols-[minmax(0,1fr)_320px] lg:grid-rows-1 lg:gap-3">
+        <div className="flex min-h-0 min-w-0 flex-col gap-2">
+          <div className="grid shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-xl border border-border bg-card px-3 py-1.5 shadow-xs sm:gap-3 sm:px-4 sm:py-2">
             <div className="flex flex-col items-start justify-self-start">
               <span className="font-mono text-[0.6875rem] font-medium text-muted-foreground tabular-nums">
                 Round {gameState.round_number}
@@ -141,7 +141,7 @@ export function GameView({
             </div>
           </div>
 
-          <div className="relative">
+          <div className="relative flex min-h-0 flex-1 flex-col">
             <DrawingCanvas
               isDrawer={isDrawer && gameState.status === "playing"}
               channel={channel}
@@ -159,16 +159,14 @@ export function GameView({
           </div>
         </div>
 
-        <div className="relative h-64 w-full sm:h-72 lg:h-auto">
-          <div className="h-full lg:absolute lg:inset-0">
-            <GuessChat
-              onGuess={handleGuess}
-              messages={messages}
-              onSend={sendMessage}
-              currentUserId={user?.id}
-              disabledReason={disabledReason}
-            />
-          </div>
+        <div className="min-h-0 w-full">
+          <GuessChat
+            onGuess={handleGuess}
+            messages={messages}
+            onSend={sendMessage}
+            currentUserId={user?.id}
+            disabledReason={disabledReason}
+          />
         </div>
       </div>
     </>

@@ -264,20 +264,22 @@ export function DrawingCanvas({
   }, [channel, isDrawer, gameState?.status]);
 
   return (
-    <div className="flex w-full flex-col gap-3">
-      <div className="rounded-xl border border-border bg-card p-1.5 shadow-xs">
-        <div className="aspect-4/3 w-full overflow-hidden rounded-md border border-border/75 bg-white">
-          <canvas
-            ref={canvasRef}
-            className={cn(
-              "h-full w-full touch-none bg-white",
-              isDrawer && "cursor-crosshair",
-            )}
-            onPointerDown={isDrawer ? handlePointerDown : undefined}
-            onPointerMove={isDrawer ? handlePointerMove : undefined}
-            onPointerUp={isDrawer ? handlePointerUp : undefined}
-            onPointerCancel={isDrawer ? handlePointerUp : undefined}
-          />
+    <div className="flex min-h-0 w-full flex-1 flex-col gap-2">
+      <div className="canvas-stage flex min-h-0 flex-1 items-center justify-center">
+        <div className="canvas-frame rounded-xl border border-border bg-card p-1.5 shadow-xs">
+          <div className="h-full w-full overflow-hidden rounded-md border border-border/75 bg-white">
+            <canvas
+              ref={canvasRef}
+              className={cn(
+                "h-full w-full touch-none bg-white",
+                isDrawer && "cursor-crosshair",
+              )}
+              onPointerDown={isDrawer ? handlePointerDown : undefined}
+              onPointerMove={isDrawer ? handlePointerMove : undefined}
+              onPointerUp={isDrawer ? handlePointerUp : undefined}
+              onPointerCancel={isDrawer ? handlePointerUp : undefined}
+            />
+          </div>
         </div>
       </div>
 
@@ -285,7 +287,7 @@ export function DrawingCanvas({
         <div
           role="toolbar"
           aria-label="Drawing tools"
-          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card p-1.5 shadow-xs"
+          className="flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card p-1.5 shadow-xs"
         >
           <div
             role="group"

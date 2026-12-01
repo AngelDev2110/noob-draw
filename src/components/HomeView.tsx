@@ -22,7 +22,7 @@ export function HomeView() {
         </div>
       </header>
 
-      <Card className="w-full">
+      <Card className="w-full shadow-md">
         {loading ? (
           <HomeSkeleton />
         ) : user ? (
@@ -31,6 +31,18 @@ export function HomeView() {
           <HomeErrorContent />
         )}
       </Card>
+
+      <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 font-mono text-[0.6875rem] tracking-wider text-muted-foreground uppercase">
+        <span>Live canvas</span>
+        <span aria-hidden="true" className="text-border">
+          &middot;
+        </span>
+        <span>Synced hints</span>
+        <span aria-hidden="true" className="text-border">
+          &middot;
+        </span>
+        <span>Zero sign-up</span>
+      </div>
     </section>
   );
 }

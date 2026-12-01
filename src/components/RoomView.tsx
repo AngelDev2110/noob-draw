@@ -31,21 +31,27 @@ function RoomContent({
   slug,
   roomId,
   showExit,
+  fitViewport,
   children,
 }: {
   maxWidth: string;
   slug: string;
   roomId: string | undefined;
   showExit: boolean;
+  fitViewport: boolean;
   children: React.ReactNode;
 }) {
   return (
-    <div className={`mx-auto flex w-full ${maxWidth} flex-col gap-3`}>
+    <div
+      className={`mx-auto flex w-full ${maxWidth} flex-col gap-2.5 ${
+        fitViewport ? "h-[calc(100dvh-4.5rem)] min-h-0 sm:h-[calc(100dvh-5rem)]" : ""
+      }`}
+    >
       {showExit && (
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex shrink-0 items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
             <span>Room</span>
-            <span className="rounded-sm border border-border bg-card px-2 py-0.5 font-mono font-medium tracking-wider text-foreground">
+            <span className="rounded-sm border border-border bg-card px-2 py-0.5 font-mono font-medium tracking-wider text-foreground shadow-2xs">
               {slug}
             </span>
           </div>
@@ -228,6 +234,7 @@ export function RoomView() {
       slug={slug}
       roomId={room?.id}
       showExit={showExit}
+      fitViewport={Boolean(isGameActive && gameState)}
     >
       {content}
     </RoomContent>
