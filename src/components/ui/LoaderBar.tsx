@@ -9,13 +9,16 @@ export function LoaderBar({
 }) {
   return (
     <div
+      role={isLoading ? "progressbar" : undefined}
+      aria-busy={isLoading || undefined}
+      aria-hidden={!isLoading}
       className={cn(
-        "w-full h-0.5 bg-muted overflow-hidden rounded-full transition-opacity duration-200",
+        "h-0.5 w-full overflow-hidden rounded-full bg-muted transition-opacity duration-200",
         isLoading ? "opacity-100" : "opacity-0",
         className,
       )}
     >
-      <div className="h-full w-2/5 bg-primary rounded-full animate-loading" />
+      <div className="h-full w-2/5 rounded-full bg-primary animate-loading" />
     </div>
   );
 }
