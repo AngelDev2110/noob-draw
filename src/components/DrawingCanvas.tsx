@@ -1,8 +1,14 @@
 import { useRef, useState, useEffect, useCallback } from "react";
-import { Eraser, Trash2 } from "lucide-react";
+import { Eraser, Pencil, Trash2 } from "lucide-react";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { useCanvasSync } from "@/hooks/useCanvasSync";
 import type { getGameState } from "@/services/game";
+import { Button } from "@/components/ui/button";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import {
   AlertDialog,
   AlertDialogTrigger,
@@ -14,21 +20,25 @@ import {
   AlertDialogAction,
   AlertDialogCancel,
 } from "@/components/ui/alert-dialog";
+import { cn } from "@/lib/utils";
+
 const COLORS = [
-  { value: "#1a1a1a", name: "Black" },
-  { value: "#e8620a", name: "Orange" },
-  { value: "#e11d48", name: "Red" },
-  { value: "#f59e0b", name: "Amber" },
+  { value: "#171717", name: "Ink" },
+  { value: "#dc2626", name: "Red" },
+  { value: "#ea580c", name: "Orange" },
+  { value: "#d97706", name: "Amber" },
   { value: "#16a34a", name: "Green" },
   { value: "#2563eb", name: "Blue" },
   { value: "#7c3aed", name: "Violet" },
   { value: "#db2777", name: "Pink" },
 ];
+
 const WIDTHS = [
   { value: 3, label: "Thin" },
   { value: 6, label: "Medium" },
   { value: 12, label: "Thick" },
 ];
+
 const ERASER_WIDTH = 24;
 
 function applyStrokeStyle(ctx: CanvasRenderingContext2D, stroke: Stroke) {
@@ -74,7 +84,6 @@ export function DrawingCanvas({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const currentStroke = useRef<Stroke | null>(null);
   const strokesRef = useRef<Stroke[]>([]);
-
   const remoteStroke = useRef<Stroke | null>(null);
 
   const canvasSync = useCanvasSync(channel, {
@@ -120,7 +129,6 @@ export function DrawingCanvas({
   });
 
   const [strokes, setStrokes] = useState<Stroke[]>([]);
-
   const [tool, setTool] = useState<Tool>("pen");
   const [color, setColor] = useState(COLORS[0].value);
   const [width, setWidth] = useState(WIDTHS[1].value);
@@ -147,8 +155,8 @@ export function DrawingCanvas({
     const canvas = canvasRef.current!;
     const rect = canvas.getBoundingClientRect();
     return {
-      x: (event.clientX - rect.left) / rect.width,
-      y: (event.clientY - rect.top) / rect.height,
+      x: Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width)),
+      y: Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height)),
     };
   }
 
@@ -170,6 +178,7 @@ export function DrawingCanvas({
   }, []);
 
   function handlePointerDown(event: React.PointerEvent<HTMLCanvasElement>) {
+    event.currentTarget.setPointerCapture(event.pointerId);
     const point = getNormalizedPoint(event);
     const meta = {
       tool,
@@ -199,7 +208,10 @@ export function DrawingCanvas({
     canvasSync.addBroadcastPoint(point);
   }
 
-  function handlePointerUp() {
+  function handlePointerUp(event: React.PointerEvent<HTMLCanvasElement>) {
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
     const stroke = currentStroke.current;
     if (!stroke) return;
     currentStroke.current = null;
@@ -252,100 +264,175 @@ export function DrawingCanvas({
   }, [channel, isDrawer, gameState?.status]);
 
   return (
-    <div className="flex flex-col gap-3 w-full max-w-2xl mx-auto">
-      <div className="aspect-4/3 w-full rounded-lg overflow-hidden border">
-        <canvas
-          ref={canvasRef}
-          className={`w-full h-full touch-none bg-white ${isDrawer ? "cursor-crosshair" : ""}`}
-          onPointerDown={isDrawer ? handlePointerDown : undefined}
-          onPointerMove={isDrawer ? handlePointerMove : undefined}
-          onPointerUp={isDrawer ? handlePointerUp : undefined}
-          onPointerLeave={isDrawer ? handlePointerUp : undefined}
-        />
+    <div className="flex min-h-0 w-full flex-1 flex-col gap-2">
+      <div className="canvas-stage flex min-h-0 flex-1 items-center justify-center">
+        <div className="canvas-frame rounded-xl border border-border bg-card p-1.5 shadow-xs">
+          <div className="h-full w-full overflow-hidden rounded-md border border-border/75 bg-white">
+            <canvas
+              ref={canvasRef}
+              className={cn(
+                "h-full w-full touch-none bg-white",
+                isDrawer && "cursor-crosshair",
+              )}
+              onPointerDown={isDrawer ? handlePointerDown : undefined}
+              onPointerMove={isDrawer ? handlePointerMove : undefined}
+              onPointerUp={isDrawer ? handlePointerUp : undefined}
+              onPointerCancel={isDrawer ? handlePointerUp : undefined}
+            />
+          </div>
+        </div>
       </div>
+
       {isDrawer && (
-        <div className="flex items-center gap-3 flex-wrap p-2 rounded-xl border bg-card">
-          <div className="flex gap-1.5">
-            {COLORS.map(({ value, name }) => (
-              <button
-                key={value}
-                onClick={() => {
-                  setColor(value);
-                  setTool("pen");
-                }}
-                aria-label={`Color ${name}`}
-                aria-pressed={color === value && tool === "pen"}
-                className={`h-7 w-7 rounded-full transition-all ${
-                  color === value && tool === "pen"
-                    ? "ring-2 ring-foreground ring-offset-2 ring-offset-card scale-105"
-                    : "dark:border dark:border-border hover:scale-110"
-                }`}
-                style={{ backgroundColor: value }}
-              />
-            ))}
+        <div
+          role="toolbar"
+          aria-label="Drawing tools"
+          className="flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card p-1.5 shadow-xs"
+        >
+          <div
+            role="group"
+            aria-label="Colors"
+            className="flex items-center gap-2 px-1.5 py-1"
+          >
+            {COLORS.map(({ value, name }) => {
+              const isSelected = color === value && tool === "pen";
+              return (
+                <Tooltip key={value}>
+                  <TooltipTrigger asChild>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setColor(value);
+                        setTool("pen");
+                      }}
+                      aria-label={`Color ${name}`}
+                      aria-pressed={isSelected}
+                      className={cn(
+                        "size-7 cursor-pointer rounded-full transition-transform outline-none focus-visible:ring-3 focus-visible:ring-ring/40",
+                        isSelected
+                          ? "scale-105 ring-2 ring-foreground ring-offset-2 ring-offset-card"
+                          : "border border-black/15 hover:scale-110 dark:border-white/25",
+                      )}
+                      style={{ backgroundColor: value }}
+                    />
+                  </TooltipTrigger>
+                  <TooltipContent>{name}</TooltipContent>
+                </Tooltip>
+              );
+            })}
           </div>
 
-          <div className="h-6 w-px bg-border" />
-
-          <div className="flex gap-1">
-            {WIDTHS.map(({ value, label }) => (
-              <button
-                key={value}
-                onClick={() => {
-                  setWidth(value);
-                  setTool("pen");
-                }}
-                aria-label={`${label} stroke`}
-                aria-pressed={width === value && tool === "pen"}
-                className={`flex items-center justify-center h-9 w-9 rounded-lg transition-colors ${
-                  width === value && tool === "pen"
-                    ? "bg-primary/15 text-primary"
-                    : "hover:bg-muted"
-                }`}
-              >
-                <span
-                  className="rounded-full bg-current"
-                  style={{ width: value + 2, height: value + 2 }}
-                />
-              </button>
-            ))}
-          </div>
-
-          <div className="h-6 w-px bg-border" />
-
-          <div className="flex gap-1 ml-auto">
-            <button
-              onClick={() => setTool("eraser")}
-              aria-label="Eraser"
-              aria-pressed={tool === "eraser"}
-              className={`flex items-center justify-center h-9 w-9 rounded-lg transition-colors ${
-                tool === "eraser"
-                  ? "bg-primary/15 text-primary"
-                  : "hover:bg-muted text-muted-foreground"
-              }`}
+          <div className="flex items-center gap-2">
+            <div
+              role="group"
+              aria-label="Stroke width"
+              className="inline-flex items-center gap-0.5 rounded-md bg-muted p-0.5"
             >
-              <Eraser className="h-4 w-4" />
-            </button>
+              {WIDTHS.map(({ value, label }) => {
+                const isSelected = width === value && tool === "pen";
+                return (
+                  <Tooltip key={value}>
+                    <TooltipTrigger asChild>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setWidth(value);
+                          setTool("pen");
+                        }}
+                        aria-label={`${label} stroke`}
+                        aria-pressed={isSelected}
+                        className={cn(
+                          "flex size-8 cursor-pointer items-center justify-center rounded-sm transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/30",
+                          isSelected
+                            ? "bg-card text-foreground shadow-2xs"
+                            : "text-muted-foreground hover:text-foreground",
+                        )}
+                      >
+                        <span
+                          className="rounded-full bg-current"
+                          style={{ width: value + 2, height: value + 2 }}
+                        />
+                      </button>
+                    </TooltipTrigger>
+                    <TooltipContent>{label}</TooltipContent>
+                  </Tooltip>
+                );
+              })}
+            </div>
+
+            <div
+              role="group"
+              aria-label="Tools"
+              className="inline-flex items-center gap-0.5 rounded-md bg-muted p-0.5"
+            >
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button
+                    type="button"
+                    onClick={() => setTool("pen")}
+                    aria-label="Pen tool"
+                    aria-pressed={tool === "pen"}
+                    className={cn(
+                      "flex size-8 cursor-pointer items-center justify-center rounded-sm transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/30",
+                      tool === "pen"
+                        ? "bg-card text-foreground shadow-2xs"
+                        : "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    <Pencil className="size-4" />
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent>Pen</TooltipContent>
+              </Tooltip>
+
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button
+                    type="button"
+                    onClick={() => setTool("eraser")}
+                    aria-label="Eraser tool"
+                    aria-pressed={tool === "eraser"}
+                    className={cn(
+                      "flex size-8 cursor-pointer items-center justify-center rounded-sm transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/30",
+                      tool === "eraser"
+                        ? "bg-card text-foreground shadow-2xs"
+                        : "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    <Eraser className="size-4" />
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent>Eraser</TooltipContent>
+              </Tooltip>
+            </div>
+
             <AlertDialog>
-              <AlertDialogTrigger asChild>
-                <button
-                  aria-label="Clear drawing"
-                  className="flex items-center justify-center h-9 w-9 rounded-lg text-destructive hover:bg-destructive/10 transition-colors"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
-              </AlertDialogTrigger>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <AlertDialogTrigger asChild>
+                    <Button
+                      type="button"
+                      size="icon-sm"
+                      variant="destructive-ghost"
+                      aria-label="Clear drawing"
+                    >
+                      <Trash2 className="size-4" />
+                    </Button>
+                  </AlertDialogTrigger>
+                </TooltipTrigger>
+                <TooltipContent>Clear canvas</TooltipContent>
+              </Tooltip>
               <AlertDialogContent>
                 <AlertDialogHeader>
-                  <AlertDialogTitle>Clear the whole drawing?</AlertDialogTitle>
+                  <AlertDialogTitle>Clear the entire drawing?</AlertDialogTitle>
                   <AlertDialogDescription>
-                    This can&apos;t be undone.
+                    This removes all strokes on the canvas and cannot be undone.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                   <AlertDialogCancel>Cancel</AlertDialogCancel>
                   <AlertDialogAction onClick={handleClearAll}>
-                    Clear all
+                    Clear canvas
                   </AlertDialogAction>
                 </AlertDialogFooter>
               </AlertDialogContent>

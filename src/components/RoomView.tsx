@@ -28,18 +28,36 @@ import {
 
 function RoomContent({
   maxWidth,
+  slug,
   roomId,
+  showExit,
+  fitViewport,
   children,
 }: {
   maxWidth: string;
+  slug: string;
   roomId: string | undefined;
+  showExit: boolean;
+  fitViewport: boolean;
   children: React.ReactNode;
 }) {
   return (
-    <div className={`flex w-full ${maxWidth} mx-auto flex-col gap-2`}>
-      <div className="flex justify-end">
-        <ExitRoomButton roomId={roomId} />
-      </div>
+    <div
+      className={`mx-auto flex w-full ${maxWidth} flex-col gap-2.5 ${
+        fitViewport ? "h-[calc(100dvh-4.5rem)] min-h-0 sm:h-[calc(100dvh-5rem)]" : ""
+      }`}
+    >
+      {showExit && (
+        <div className="flex shrink-0 items-center justify-between gap-3">
+          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            <span>Room</span>
+            <span className="rounded-sm border border-border bg-card px-2 py-0.5 font-mono font-medium tracking-wider text-foreground shadow-2xs">
+              {slug}
+            </span>
+          </div>
+          <ExitRoomButton roomId={roomId} />
+        </div>
+      )}
       {children}
     </div>
   );
@@ -138,22 +156,29 @@ export function RoomView() {
       isTimestampFresh(gameState.round_end_started_at, ROUND_END_DURATION));
 
   let content;
-  let maxWidth = "max-w-sm";
+  let maxWidth = "max-w-md";
+  let showExit = true;
 
   if (isRoomError) {
+    showExit = false;
     content = (
-      <Card className="w-full max-w-sm">
+      <Card className="w-full">
         <RoomErrorContent />
       </Card>
     );
   } else if (isRoomLoading || isMembershipLoading) {
     content = (
-      <Card className="w-full max-w-sm">
+      <Card className="w-full">
         <LobbySkeleton />
       </Card>
     );
   } else if (!room) {
-    content = <div>Room not found</div>;
+    showExit = false;
+    content = (
+      <Card className="w-full">
+        <RoomErrorContent notFound />
+      </Card>
+    );
   } else if (isGameActive && gameState) {
     maxWidth = "max-w-6xl";
     content = (
@@ -167,9 +192,8 @@ export function RoomView() {
       />
     );
   } else if (gameState?.status === "finished" && membership?.approved) {
-    maxWidth = "max-w-md";
     content = (
-      <Card className="w-full max-w-md">
+      <Card className="w-full">
         <GameOverView
           room={room}
           user={user}
@@ -181,7 +205,7 @@ export function RoomView() {
     );
   } else if (membership?.approved) {
     content = (
-      <Card className="w-full max-w-sm">
+      <Card className="w-full">
         <RoomLobbyContent
           onlineUserIds={onlineUserIds}
           room={room}
@@ -194,7 +218,7 @@ export function RoomView() {
     );
   } else {
     content = (
-      <Card className="w-full max-w-sm">
+      <Card className="w-full">
         <RoomJoinContent
           user={user}
           membership={membership}
@@ -205,7 +229,13 @@ export function RoomView() {
   }
 
   return (
-    <RoomContent maxWidth={maxWidth} roomId={room?.id}>
+    <RoomContent
+      maxWidth={maxWidth}
+      slug={slug}
+      roomId={room?.id}
+      showExit={showExit}
+      fitViewport={Boolean(isGameActive && gameState)}
+    >
       {content}
     </RoomContent>
   );

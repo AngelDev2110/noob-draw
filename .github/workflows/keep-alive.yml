@@ -2,12 +2,68 @@ name: Supabase Keep Alive
 
 on:
   schedule:
-    - cron: "0 0 * * *"
+    # Run every 2 days at 09:17 UTC (off-peak, well within Supabase's 7-day inactivity window)
+    - cron: "17 9 */2 * *"
   workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: supabase-keep-alive
+  cancel-in-progress: true
 
 jobs:
   keep-alive:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - name: Ping Supabase DB
-        run: psql ${{ secrets.SUPABASE_DB_URL }} -c "SELECT 1"
+      - name: Record keep-alive write in private Postgres schema
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          PGCONNECT_TIMEOUT: "15"
+        run: |
+          set -euo pipefail
+
+          if [ -z "$SUPABASE_DB_URL" ]; then
+            echo "::error::Missing SUPABASE_DB_URL repository secret."
+            exit 1
+          fi
+
+          psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 --no-psqlrc <<'SQL'
+          BEGIN;
+          CREATE SCHEMA IF NOT EXISTS private;
+          REVOKE ALL ON SCHEMA private FROM PUBLIC;
+
+          CREATE TABLE IF NOT EXISTS private.keep_alive (
+            id int PRIMARY KEY,
+            last_ping timestamptz NOT NULL DEFAULT now()
+          );
+          REVOKE ALL ON TABLE private.keep_alive FROM PUBLIC;
+          ALTER TABLE private.keep_alive ENABLE ROW LEVEL SECURITY;
+
+          INSERT INTO private.keep_alive (id, last_ping)
+          VALUES (1, now())
+          ON CONFLICT (id) DO UPDATE SET last_ping = EXCLUDED.last_ping
+          RETURNING id, last_ping;
+          COMMIT;
+          SQL
+
+      - name: Ping Supabase REST API Gateway
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_PUBLISHABLE_KEY" ]; then
+            echo "::warning::Skipping REST gateway ping: add SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY secrets to also record API Gateway activity."
+            exit 0
+          fi
+
+          curl --fail-with-body --silent --show-error --max-time 15 \
+            -X POST "${SUPABASE_URL%/}/rest/v1/rpc/get_server_time" \
+            -H "apikey: ${SUPABASE_PUBLISHABLE_KEY}" \
+            -H "Authorization: Bearer ${SUPABASE_PUBLISHABLE_KEY}" \
+            -H "Content-Type: application/json" \
+            -d '{}'
+          echo ""

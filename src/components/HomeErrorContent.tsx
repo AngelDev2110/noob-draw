@@ -1,3 +1,4 @@
+import { RefreshCw } from "lucide-react";
 import { CardContent, CardHeader, CardTitle, CardDescription } from "./ui/card";
 import { Button } from "./ui/button";
 
@@ -5,16 +6,19 @@ export function HomeErrorContent() {
   return (
     <>
       <CardHeader>
-        <CardTitle className="text-base">
-          Oops! You need to be logged in to create or join a room
-        </CardTitle>
+        <CardTitle>Couldn&apos;t start a guest session</CardTitle>
         <CardDescription>
-          Reloading the page should log you in automatically.
+          Check your connection and reload the page to try again.
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <Button className="w-full" onClick={() => window.location.reload()}>
-          Reload
+        <Button
+          type="button"
+          className="w-full"
+          onClick={() => window.location.reload()}
+        >
+          <RefreshCw />
+          Reload page
         </Button>
       </CardContent>
     </>

@@ -1,14 +1,24 @@
-import { CardContent } from "./ui/card";
+import { CardContent, CardHeader } from "./ui/card";
 import { Skeleton } from "./ui/skeleton";
 
 export function LobbySkeleton() {
   return (
-    <CardContent>
-      <Skeleton className="h-4 w-40 mb-2" />
-      <Skeleton className="h-3 w-75 mb-5" />
-      <Skeleton className="h-3 w-40 mb-2" />
-      <Skeleton className="h-8 w-full mb-3" />
-      <Skeleton className="h-8 w-full" />
-    </CardContent>
+    <>
+      <CardHeader className="border-b border-border pb-4">
+        <Skeleton className="h-4 w-24" />
+        <Skeleton className="h-3.5 w-4/5" />
+      </CardHeader>
+      <CardContent className="flex flex-col gap-5">
+        <div className="flex flex-col gap-2">
+          <Skeleton className="h-3 w-20" />
+          <Skeleton className="h-11 w-full rounded-lg" />
+        </div>
+        <div className="flex flex-col gap-2">
+          <Skeleton className="h-3 w-28" />
+          <Skeleton className="h-24 w-full rounded-lg" />
+        </div>
+        <Skeleton className="h-10 w-full rounded-md" />
+      </CardContent>
+    </>
   );
 }

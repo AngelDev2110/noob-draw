@@ -98,23 +98,50 @@ export function GameView({
     enabled: gameState.status === "round_end",
   });
 
+  const disabledReason = isDrawer
+    ? "drawing"
+    : gameState.status === "round_end"
+      ? "round_end"
+      : null;
+
   return (
     <>
       <CorrectGuessOverlay announcement={announcement} />
-      <div className="flex flex-col lg:flex-row gap-3 w-full max-w-6xl mx-auto">
-        <div className="flex flex-col gap-3 flex-1">
-          <div className="flex items-center justify-between">
-            <div></div>
-            <WordDisplay
-              isDrawer={isDrawer}
-              word={myWord}
-              wordLength={gameState.word_length}
-              revealedLetters={revealedLetters}
-              revealedWord={myRevealedWord}
-            />
-            <CountdownTimer secondsLeft={secondsLeft} />
+
+      <div className="mx-auto grid min-h-0 w-full max-w-6xl flex-1 grid-cols-1 grid-rows-[minmax(0,1.45fr)_minmax(150px,0.75fr)] gap-2.5 lg:grid-cols-[minmax(0,1fr)_320px] lg:grid-rows-1 lg:gap-3">
+        <div className="flex min-h-0 min-w-0 flex-col gap-2">
+          <div className="grid shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-xl border border-border bg-card px-3 py-1.5 shadow-xs sm:gap-3 sm:px-4 sm:py-2">
+            <div className="flex flex-col items-start justify-self-start">
+              <span className="font-mono text-[0.6875rem] font-medium text-muted-foreground tabular-nums">
+                Round {gameState.round_number}
+              </span>
+              <span
+                className={
+                  isDrawer
+                    ? "text-xs font-medium text-primary"
+                    : "text-xs font-medium text-foreground"
+                }
+              >
+                {isDrawer ? "Drawing" : "Guessing"}
+              </span>
+            </div>
+
+            <div className="min-w-0 justify-self-center">
+              <WordDisplay
+                isDrawer={isDrawer}
+                word={myWord}
+                wordLength={gameState.word_length}
+                revealedLetters={revealedLetters}
+                revealedWord={myRevealedWord}
+              />
+            </div>
+
+            <div className="justify-self-end">
+              <CountdownTimer secondsLeft={secondsLeft} />
+            </div>
           </div>
-          <div className="relative">
+
+          <div className="relative flex min-h-0 flex-1 flex-col">
             <DrawingCanvas
               isDrawer={isDrawer && gameState.status === "playing"}
               channel={channel}
@@ -131,15 +158,15 @@ export function GameView({
             )}
           </div>
         </div>
-        <div className="relative mx-auto w-full max-w-2xl h-64 lg:flex-1 lg:h-auto">
-          <div className="h-full lg:absolute lg:inset-0">
-            <GuessChat
-              onGuess={handleGuess}
-              messages={messages}
-              onSend={sendMessage}
-              disabled={isDrawer || gameState.status === "round_end"}
-            />
-          </div>
+
+        <div className="min-h-0 w-full">
+          <GuessChat
+            onGuess={handleGuess}
+            messages={messages}
+            onSend={sendMessage}
+            currentUserId={user?.id}
+            disabledReason={disabledReason}
+          />
         </div>
       </div>
     </>

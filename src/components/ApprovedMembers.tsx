@@ -5,7 +5,6 @@ import {
   getRoomBySlug,
 } from "@/services/rooms";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
   AlertDialog,
@@ -18,7 +17,7 @@ import {
   AlertDialogAction,
   AlertDialogCancel,
 } from "@/components/ui/alert-dialog";
-import { Users, UserMinus } from "lucide-react";
+import { UserMinus, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { LoaderBar } from "./ui/LoaderBar";
 
@@ -53,106 +52,119 @@ export function ApprovedMembers({
     },
   });
 
-  if (!members || members.length === 0) {
-    return (
-      <Card className={cn("w-full max-w-sm", className)}>
-        <LoaderBar isLoading={isLoading} className="-mt-4" />
-        <CardContent className="flex flex-col items-center gap-2 py-2 text-center">
-          <Users className="h-8 w-8 text-muted-foreground/40" />
-          <p className="text-sm text-muted-foreground">
-            No one in the room yet
-          </p>
-        </CardContent>
-      </Card>
-    );
-  }
+  const list = members ?? [];
+  const onlineCount = list.filter((m) => onlineUserIds.has(m.user_id)).length;
 
   return (
-    <Card className={cn("w-full max-w-sm", className)}>
-      <CardHeader>
-        <CardTitle className="text-sm text-muted-foreground flex items-center gap-2">
-          <Users className="h-4 w-4" />
-          In the room
-          <span className="ml-auto bg-primary/10 text-primary text-xs font-semibold px-2 py-0.5 rounded-full">
-            {members.length}
+    <section className={cn("flex flex-col gap-2", className)}>
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+          <Users className="size-3.5" />
+          <span>Players</span>
+          <span className="font-mono font-medium text-foreground tabular-nums">
+            {list.length}
           </span>
-        </CardTitle>
-        <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          <span className="h-1.5 w-1.5 rounded-full bg-green-500" />
-          {members.filter((m) => onlineUserIds.has(m.user_id)).length} online
-          now
         </div>
-        <LoaderBar isLoading={isLoading || isFetching} />
-      </CardHeader>
-      <CardContent className="flex flex-col gap-2 pt-0 max-h-48 overflow-auto">
-        {members.map((m) => {
-          const isOnline = onlineUserIds.has(m.user_id);
 
-          return (
-            <div
-              key={m.user_id}
-              className="flex items-center gap-3 p-2 rounded-lg bg-muted/50"
-            >
-              <div className="relative shrink-0">
-                <div className="h-8 w-8 rounded-full bg-primary/15 flex items-center justify-center">
-                  <span className="text-xs font-semibold text-primary">
-                    {m.display_name?.charAt(0).toUpperCase() ?? "?"}
-                  </span>
-                </div>
-                <span
-                  className={cn(
-                    "absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-card",
-                    isOnline ? "bg-green-500" : "bg-muted-foreground/40",
+        <div className="flex items-center gap-1.5 font-mono text-xs text-muted-foreground tabular-nums">
+          <span className="size-1.5 rounded-full bg-success" />
+          <span>{onlineCount} online</span>
+        </div>
+      </div>
+
+      <div className="overflow-hidden rounded-lg border border-border bg-muted/25">
+        <LoaderBar
+          isLoading={isLoading || isFetching}
+          className="rounded-none"
+        />
+
+        {list.length === 0 ? (
+          <div className="px-3 py-5 text-center text-xs text-muted-foreground">
+            {isLoading ? "Loading players..." : "No players in the room yet."}
+          </div>
+        ) : (
+          <ul className="studio-scroll max-h-52 divide-y divide-border/70 overflow-y-auto">
+            {list.map((m) => {
+              const isOnline = onlineUserIds.has(m.user_id);
+              const isMe = m.user_id === user?.id;
+              const memberIsHost = m.user_id === room?.created_by;
+
+              return (
+                <li
+                  key={m.user_id}
+                  className="flex items-center gap-3 px-3 py-2.5"
+                >
+                  <div className="relative shrink-0">
+                    <div className="flex size-7 items-center justify-center rounded-full border border-border bg-card text-xs font-medium text-foreground">
+                      {m.display_name?.charAt(0).toUpperCase() ?? "?"}
+                    </div>
+                    <span
+                      aria-label={isOnline ? "Online" : "Offline"}
+                      className={cn(
+                        "absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full ring-2 ring-card",
+                        isOnline ? "bg-success" : "bg-muted-foreground/40",
+                      )}
+                    />
+                  </div>
+
+                  <div className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium text-foreground">
+                      {m.display_name ?? "Unknown"}
+                      {isMe && (
+                        <span className="ml-1.5 text-xs font-normal text-muted-foreground">
+                          (you)
+                        </span>
+                      )}
+                    </span>
+                  </div>
+
+                  {memberIsHost ? (
+                    <span className="shrink-0 rounded-sm border border-border bg-card px-1.5 py-0.5 text-[0.6875rem] font-medium text-muted-foreground">
+                      Host
+                    </span>
+                  ) : (
+                    isHost && (
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <Button
+                            type="button"
+                            size="icon-xs"
+                            variant="destructive-ghost"
+                            className="shrink-0"
+                            aria-label={`Remove ${m.display_name ?? "player"}`}
+                            disabled={removeMutation.isPending}
+                          >
+                            <UserMinus className="size-3.5" />
+                          </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>
+                              Remove {m.display_name ?? "this player"}?
+                            </AlertDialogTitle>
+                            <AlertDialogDescription>
+                              They will be removed from the room and lose their
+                              progress in the current game.
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogAction
+                              onClick={() => removeMutation.mutate(m.user_id)}
+                            >
+                              Remove player
+                            </AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
+                    )
                   )}
-                />
-              </div>
-              <span className="flex-1 text-sm font-medium truncate">
-                {m.display_name ?? "Unknown"}
-              </span>
-              {m.user_id === room?.created_by ? (
-                <span className="text-xs font-semibold text-primary/60 bg-primary/10 px-2 py-0.5 rounded-full">
-                  Host
-                </span>
-              ) : (
-                isHost && (
-                  <AlertDialog>
-                    <AlertDialogTrigger asChild>
-                      <Button
-                        size="icon-sm"
-                        variant="ghost"
-                        className="shrink-0 text-muted-foreground hover:text-destructive"
-                        aria-label={`Remove ${m.display_name ?? "Unknown"}`}
-                        disabled={removeMutation.isPending}
-                      >
-                        <UserMinus className="h-3.5 w-3.5" />
-                      </Button>
-                    </AlertDialogTrigger>
-                    <AlertDialogContent>
-                      <AlertDialogHeader>
-                        <AlertDialogTitle>
-                          Remove {m.display_name ?? "this player"}?
-                        </AlertDialogTitle>
-                        <AlertDialogDescription>
-                          They&apos;ll be kicked out of the room and lose
-                          their progress in the current game.
-                        </AlertDialogDescription>
-                      </AlertDialogHeader>
-                      <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
-                        <AlertDialogAction
-                          onClick={() => removeMutation.mutate(m.user_id)}
-                        >
-                          Remove
-                        </AlertDialogAction>
-                      </AlertDialogFooter>
-                    </AlertDialogContent>
-                  </AlertDialog>
-                )
-              )}
-            </div>
-          );
-        })}
-      </CardContent>
-    </Card>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+    </section>
   );
 }

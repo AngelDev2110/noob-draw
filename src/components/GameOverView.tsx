@@ -1,9 +1,14 @@
 import type { User } from "@supabase/supabase-js";
 import type { UseMutationResult } from "@tanstack/react-query";
-import { Trophy, DoorOpen } from "lucide-react";
+import { ArrowLeft, LoaderCircle, Trophy } from "lucide-react";
 import type { getRoomBySlug } from "@/services/rooms";
 import type { returnToLobby } from "@/services/game";
-import { CardContent, CardTitle } from "@/components/ui/card";
+import {
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Scoreboard } from "@/components/Scoreboard";
 
@@ -25,36 +30,57 @@ export function GameOverView({
   >;
 }) {
   return (
-    <CardContent className="flex flex-col items-center gap-4">
-      <div className="flex flex-col items-center gap-1 text-center">
-        <Trophy className="h-10 w-10 text-yellow-500" />
-        <CardTitle className="text-xl">Game over</CardTitle>
-        <p className="text-sm text-muted-foreground">Final standings</p>
-      </div>
+    <>
+      <CardHeader className="border-b border-border pb-4 text-center">
+        <div className="mx-auto mb-1 flex size-10 items-center justify-center rounded-xl border border-border bg-muted/50">
+          <Trophy className="size-5 text-rank-gold" />
+        </div>
+        <CardTitle className="text-lg">Match complete</CardTitle>
+        <CardDescription>Final standings for this room.</CardDescription>
+      </CardHeader>
 
-      <Scoreboard
-        className="w-full"
-        roomId={room.id}
-        currentUserId={user?.id}
-        onlineUserIds={onlineUserIds}
-        variant="full"
-      />
+      <CardContent className="flex flex-col gap-5">
+        <Scoreboard
+          roomId={room.id}
+          currentUserId={user?.id}
+          onlineUserIds={onlineUserIds}
+          variant="full"
+        />
 
-      {isHost ? (
-        <Button
-          size="lg"
-          className="w-full"
-          onClick={() => returnToLobbyMutation.mutate()}
-          disabled={returnToLobbyMutation.isPending}
-        >
-          {returnToLobbyMutation.isPending ? "Returning..." : "Back to lobby"}{" "}
-          <DoorOpen />
-        </Button>
-      ) : (
-        <p className="text-center text-sm text-muted-foreground">
-          Waiting for the host to return to the lobby…
-        </p>
-      )}
-    </CardContent>
+        {isHost ? (
+          <div className="flex flex-col gap-1.5">
+            <Button
+              type="button"
+              size="lg"
+              className="w-full"
+              onClick={() => returnToLobbyMutation.mutate()}
+              disabled={returnToLobbyMutation.isPending}
+            >
+              {returnToLobbyMutation.isPending ? (
+                <>
+                  <LoaderCircle className="animate-spin" />
+                  Returning to lobby...
+                </>
+              ) : (
+                <>
+                  <ArrowLeft />
+                  Return to lobby
+                </>
+              )}
+            </Button>
+            {returnToLobbyMutation.isError && (
+              <p role="alert" className="text-center text-xs text-destructive">
+                {returnToLobbyMutation.error.message ||
+                  "Couldn't return to the lobby. Please try again."}
+              </p>
+            )}
+          </div>
+        ) : (
+          <p className="text-center text-xs text-muted-foreground">
+            Waiting for the host to return to the lobby.
+          </p>
+        )}
+      </CardContent>
+    </>
   );
 }
