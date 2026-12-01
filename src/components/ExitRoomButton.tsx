@@ -30,24 +30,25 @@ export function ExitRoomButton({ roomId }: { roomId: string | undefined }) {
     <AlertDialog>
       <AlertDialogTrigger asChild>
         <Button
-          variant="ghost"
+          type="button"
+          variant="outline"
           size="sm"
-          className="text-muted-foreground bg-card/95 hover:bg-destructive/10 hover:text-destructive"
+          className="border-border text-muted-foreground hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive"
         >
-          <LogOut className="h-4 w-4" />
-          Exit
+          <LogOut className="size-3.5" />
+          Leave room
         </Button>
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>Leave this room?</AlertDialogTitle>
           <AlertDialogDescription>
-            You&apos;ll lose your progress in the current game.
+            You will lose your score and progress in the current match.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction onClick={handleExit}>Exit</AlertDialogAction>
+          <AlertDialogAction onClick={handleExit}>Leave room</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

@@ -4,11 +4,16 @@ import {
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
+import { Clock, LoaderCircle, SendHorizonal, X } from "lucide-react";
 import { getMyMembership, requestToJoin, leaveRoom } from "@/services/rooms";
-import { CardContent, CardTitle, CardDescription } from "@/components/ui/card";
+import {
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { UsernameField } from "@/components/UsernameField";
-import { SendHorizonal, LoaderCircle, Timer, X } from "lucide-react";
 
 export function RoomJoinContent({
   user,
@@ -24,6 +29,7 @@ export function RoomJoinContent({
   >;
 }) {
   const queryClient = useQueryClient();
+  const displayName = user?.user_metadata?.display_name as string | undefined;
 
   const cancelMutation = useMutation({
     mutationFn: () => leaveRoom(membership!.room_id),
@@ -34,79 +40,100 @@ export function RoomJoinContent({
     },
   });
 
+  const isPendingApproval = Boolean(membership && !membership.approved);
+
   return (
-    <CardContent>
-      <CardTitle className="text-base">
-        {user?.user_metadata?.display_name ? (
-          <p>
-            Hey,{" "}
-            <span className="font-bold text-primary">
-              {user.user_metadata.display_name}
+    <>
+      <CardHeader className="border-b border-border pb-4">
+        <div className="flex items-center justify-between gap-2">
+          <CardTitle>Join room</CardTitle>
+          {displayName && (
+            <span className="truncate font-mono text-xs text-muted-foreground">
+              {displayName}
             </span>
-            !
-          </p>
-        ) : (
-          "What should we call you?!"
-        )}
-      </CardTitle>
-      <CardDescription className="mb-4">
-        {user?.user_metadata?.display_name ? (
-          "You can change your nickname below."
-        ) : (
-          <p>
-            <span className="text-primary">Set your nickname</span> before
-            creating or joining a room. Your name will be visible to other
-            players
-          </p>
-        )}
-      </CardDescription>
-      <UsernameField />
+          )}
+        </div>
+        <CardDescription>
+          {displayName
+            ? "Send a join request and wait for the host to let you in."
+            : "Choose a display name before requesting access to this room."}
+        </CardDescription>
+      </CardHeader>
 
-      <Button
-        className="mt-3 w-full"
-        onClick={() => joinMutation.mutate()}
-        disabled={
-          joinMutation.isPending ||
-          !user?.user_metadata?.display_name ||
-          !!membership
-        }
-      >
-        {joinMutation.isPending ? (
-          <>
-            <span> Sending</span>
-            <LoaderCircle className="animate-spin" />
-          </>
-        ) : membership ? (
-          <>
-            <span>Waiting for approval</span>
-            <Timer className="animate-pulse" />
-          </>
-        ) : (
-          <>
-            <span>Ask to join the room</span>
-            <SendHorizonal />
-          </>
-        )}
-      </Button>
+      <CardContent className="flex flex-col gap-5">
+        <UsernameField />
 
-      {membership && !membership.approved && (
-        <>
-          <p className="text-xs text-muted-foreground mt-1 text-center">
-            <span className="font-bold">Note:</span> Tell your friend to
-            approve your request!
-          </p>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="mt-2 w-full text-muted-foreground hover:text-destructive"
-            onClick={() => cancelMutation.mutate()}
-            disabled={cancelMutation.isPending}
-          >
-            <X className="h-3.5 w-3.5" />
-            Cancel request
-          </Button>
-        </>
-      )}
-    </CardContent>
+        {isPendingApproval ? (
+          <div className="flex flex-col gap-3">
+            <div
+              role="status"
+              className="flex items-start gap-3 rounded-lg border border-border bg-muted/50 p-3.5"
+            >
+              <Clock className="mt-0.5 size-4 shrink-0 text-primary" />
+              <div className="flex flex-col gap-0.5">
+                <p className="text-sm font-medium text-foreground">
+                  Waiting for host approval
+                </p>
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  Ask the host to approve your request in the lobby. You will
+                  enter automatically.
+                </p>
+              </div>
+            </div>
+
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full"
+              onClick={() => cancelMutation.mutate()}
+              disabled={cancelMutation.isPending}
+            >
+              {cancelMutation.isPending ? (
+                <LoaderCircle className="animate-spin" />
+              ) : (
+                <X />
+              )}
+              Cancel request
+            </Button>
+
+            {cancelMutation.isError && (
+              <p role="alert" className="text-center text-xs text-destructive">
+                {cancelMutation.error.message ||
+                  "Couldn't cancel your request."}
+              </p>
+            )}
+          </div>
+        ) : (
+          <div className="flex flex-col gap-1.5">
+            <Button
+              type="button"
+              size="lg"
+              className="w-full"
+              onClick={() => joinMutation.mutate()}
+              disabled={joinMutation.isPending || !displayName}
+            >
+              {joinMutation.isPending ? (
+                <>
+                  <LoaderCircle className="animate-spin" />
+                  Sending request...
+                </>
+              ) : (
+                <>
+                  <SendHorizonal />
+                  Request to join
+                </>
+              )}
+            </Button>
+
+            {joinMutation.isError && (
+              <p role="alert" className="text-center text-xs text-destructive">
+                {joinMutation.error.message ||
+                  "Couldn't send your request. Please try again."}
+              </p>
+            )}
+          </div>
+        )}
+      </CardContent>
+    </>
   );
 }
