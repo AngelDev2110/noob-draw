@@ -1,24 +1,27 @@
 import type { User } from "@supabase/supabase-js";
+import { useState, type FormEvent } from "react";
+import { useMutation } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
+import { ArrowRight, LoaderCircle, Plus } from "lucide-react";
 import { CardHeader, CardTitle, CardDescription, CardContent } from "./ui/card";
-import { Field, FieldLabel } from "./ui/field";
+import { Field, FieldDescription, FieldLabel } from "./ui/field";
 import { Input } from "./ui/input";
 import { Button } from "./ui/button";
 import { Separator } from "./ui/separator";
-import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
-import { createRoomSlug } from "@/utils/rooms";
-import { createRoomWithHost } from "@/services/rooms";
-import { useNavigate } from "@tanstack/react-router";
 import { UsernameField } from "./UsernameField";
-import { ArrowBigRight } from "lucide-react";
-import { LoaderCircle, Plus } from "lucide-react";
+import {
+  createRoomSlug,
+  isValidRoomSlug,
+  parseRoomSlugInput,
+  ROOM_SLUG_LENGTH,
+} from "@/utils/rooms";
+import { createRoomWithHost } from "@/services/rooms";
 
-export function HomeFormContent(props: { user: User | null }) {
-  const { user } = props;
-
+export function HomeFormContent({ user }: { user: User | null }) {
   const navigate = useNavigate();
+  const [joinInput, setJoinInput] = useState("");
 
-  const [joinSlug, setJoinSlug] = useState("");
+  const displayName = user?.user_metadata?.display_name as string | undefined;
 
   const createRoomMutation = useMutation({
     mutationFn: async () => {
@@ -29,99 +32,125 @@ export function HomeFormContent(props: { user: User | null }) {
     onSuccess: (slug) => {
       navigate({ to: "/rooms/$slug", params: { slug } });
     },
-    onError: () => {
-      console.error("Error creating room");
-    },
   });
 
-  function handleJoinRoom() {
-    const trimmedSlug = joinSlug.trim().split("/").at(-1) ?? joinSlug.trim();
-    if (!trimmedSlug) return;
-    navigate({ to: "/rooms/$slug", params: { slug: trimmedSlug } });
+  const parsedSlug = parseRoomSlugInput(joinInput);
+  const canJoin = isValidRoomSlug(joinInput) && Boolean(displayName);
+  const isPastedUrl =
+    joinInput.includes("/") && parsedSlug.length === ROOM_SLUG_LENGTH;
+
+  function handleJoinSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!canJoin) return;
+    navigate({ to: "/rooms/$slug", params: { slug: parsedSlug } });
   }
 
   return (
     <>
-      <CardHeader>
-        <CardTitle className="text-base">
-          {user?.user_metadata?.display_name ? (
-            <p>
-              Welcome,{" "}
-              <span className="font-bold text-primary">
-                {user.user_metadata.display_name}
-              </span>
-              !
-            </p>
-          ) : (
-            "What should we call you?!"
-          )}
-        </CardTitle>
-        <CardDescription>
-          {user?.user_metadata?.display_name ? (
-            "You can change your nickname or create/join a room below."
-          ) : (
-            <p>
-              <span className="text-primary">Set your nickname</span> before
-              creating or joining a room. Your name will be visible to other
-              players
-            </p>
-          )}
-        </CardDescription>
+      <CardHeader className="border-b border-border pb-4">
+        {displayName ? (
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-xs text-muted-foreground">Playing as</p>
+              <CardTitle className="truncate font-mono text-sm font-medium tracking-normal">
+                {displayName}
+              </CardTitle>
+            </div>
+            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border bg-muted/60 px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
+              <span className="size-1.5 rounded-full bg-success" />
+              Guest
+            </span>
+          </div>
+        ) : (
+          <>
+            <CardTitle>Choose a nickname</CardTitle>
+            <CardDescription>
+              Set a display name before creating or joining a room.
+            </CardDescription>
+          </>
+        )}
       </CardHeader>
+
       <CardContent className="flex flex-col gap-5">
         <UsernameField />
 
-        <Button
-          onClick={() => createRoomMutation.mutate()}
-          disabled={
-            createRoomMutation.isPending || !user?.user_metadata?.display_name
-          }
-          className="w-full"
-        >
-          {createRoomMutation.isPending ? (
-            <>
-              Creating Room
-              <LoaderCircle className="animate-spin" />
-            </>
-          ) : (
-            <>
-              Create Room
-              <Plus />
-            </>
+        <div className="flex flex-col gap-1.5">
+          <Button
+            type="button"
+            size="lg"
+            onClick={() => createRoomMutation.mutate()}
+            disabled={createRoomMutation.isPending || !displayName}
+            className="w-full"
+          >
+            {createRoomMutation.isPending ? (
+              <>
+                <LoaderCircle className="animate-spin" />
+                Creating room...
+              </>
+            ) : (
+              <>
+                <Plus />
+                Create room
+              </>
+            )}
+          </Button>
+          {createRoomMutation.isError && (
+            <p role="alert" className="text-xs text-destructive">
+              {createRoomMutation.error.message ||
+                "Couldn't create a room. Please try again."}
+            </p>
           )}
-        </Button>
+        </div>
 
         <div className="flex items-center gap-3">
           <Separator className="flex-1" />
-          <span className="text-xs text-muted-foreground">or join one</span>
+          <span className="text-xs text-muted-foreground">
+            or join existing
+          </span>
           <Separator className="flex-1" />
         </div>
 
-        <div className="flex gap-2">
+        <form onSubmit={handleJoinSubmit} noValidate>
           <Field>
-            <FieldLabel htmlFor="join-room">Room Code</FieldLabel>
+            <FieldLabel htmlFor="join-room">Room code or link</FieldLabel>
             <div className="flex gap-2">
               <Input
                 id="join-room"
-                maxLength={8}
+                autoComplete="off"
+                spellCheck={false}
                 placeholder="e.g. 1a2b3c4d"
-                value={joinSlug}
-                onChange={(e) => setJoinSlug(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && handleJoinRoom()}
+                className="font-mono tracking-wide"
+                value={joinInput}
+                onChange={(e) => setJoinInput(e.target.value)}
               />
               <Button
+                type="submit"
                 variant="secondary"
-                onClick={handleJoinRoom}
-                disabled={
-                  joinSlug.trim().length < 8 ||
-                  !user?.user_metadata?.display_name
-                }
+                disabled={!canJoin}
+                aria-label="Join room"
               >
-                <ArrowBigRight />
+                Join
+                <ArrowRight className="size-3.5" />
               </Button>
             </div>
+            {isPastedUrl ? (
+              <FieldDescription className="text-xs">
+                Code detected:{" "}
+                <span className="font-mono font-medium text-foreground">
+                  {parsedSlug}
+                </span>
+              </FieldDescription>
+            ) : (
+              joinInput.trim().length > 0 &&
+              !isValidRoomSlug(joinInput) && (
+                <FieldDescription className="text-xs">
+                  Enter an {ROOM_SLUG_LENGTH}-character code or paste a room
+                  link.
+                </FieldDescription>
+              )
+            )}
           </Field>
-        </div>
+        </form>
       </CardContent>
     </>
   );

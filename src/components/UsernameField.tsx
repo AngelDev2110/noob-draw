@@ -1,73 +1,104 @@
+import { useState, type FormEvent } from "react";
+import { useMutation } from "@tanstack/react-query";
+import { Check, LoaderCircle } from "lucide-react";
 import { Field, FieldLabel, FieldDescription } from "./ui/field";
 import { Input } from "./ui/input";
 import { Button } from "./ui/button";
-import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
 import { changeDisplayName } from "@/services/auth";
 import { useAuth } from "@/context/AuthContext";
-import { Save, LoaderCircle } from "lucide-react";
-
-function baseName(displayName: string | undefined) {
-  return displayName?.replace(/#\d+$/, "") ?? "";
-}
+import {
+  extractBaseDisplayName,
+  NICKNAME_MAX_LENGTH,
+  NICKNAME_MIN_LENGTH,
+  validateNickname,
+} from "@/utils/user";
 
 export function UsernameField() {
   const { user } = useAuth() || {};
+  const currentDisplayName = user?.user_metadata?.display_name as
+    string | undefined;
+
   const [name, setName] = useState(() =>
-    baseName(user?.user_metadata?.display_name),
+    extractBaseDisplayName(currentDisplayName),
   );
 
   const nameMutation = useMutation({
     mutationFn: (displayName: string) => changeDisplayName(displayName),
   });
 
-  const feedback = nameMutation.isError
-    ? nameMutation.error.message
-    : nameMutation.isSuccess
-      ? `Saved as ${nameMutation.data.user?.user_metadata?.display_name}!`
-      : name.trim().length < 3
-        ? "Name must be at least 3 characters"
-        : "Looks good!";
+  const validation = validateNickname(name, currentDisplayName);
+  const canSave =
+    validation.valid && validation.changed && !nameMutation.isPending;
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!canSave) return;
+    nameMutation.mutate(validation.normalized);
+  }
+
+  let feedback: string | null = null;
+  let feedbackTone: "error" | "success" | "muted" = "muted";
+
+  if (nameMutation.isError) {
+    feedback = nameMutation.error.message;
+    feedbackTone = "error";
+  } else if (nameMutation.isSuccess && !validation.changed) {
+    feedback = `Saved as ${nameMutation.data.user?.user_metadata?.display_name}`;
+    feedbackTone = "success";
+  } else if (validation.reason === "too_short") {
+    feedback = `Minimum ${NICKNAME_MIN_LENGTH} characters.`;
+    feedbackTone = "muted";
+  }
 
   return (
-    <Field>
-      <FieldLabel htmlFor="name">Display Name</FieldLabel>
-      <div className="flex gap-2">
-        <div className="flex flex-col gap-1 flex-1">
+    <form onSubmit={handleSubmit} noValidate>
+      <Field>
+        <FieldLabel htmlFor="display-name">Display name</FieldLabel>
+        <div className="flex gap-2">
           <Input
-            id="name"
-            placeholder="Top 1° Noobie"
+            id="display-name"
+            autoComplete="nickname"
+            placeholder="Alex"
             value={name}
-            maxLength={20}
+            maxLength={NICKNAME_MAX_LENGTH}
+            aria-invalid={nameMutation.isError || undefined}
             onChange={(e) => {
               setName(e.target.value);
-              nameMutation.reset();
+              if (nameMutation.isError || nameMutation.isSuccess) {
+                nameMutation.reset();
+              }
             }}
           />
+          <Button
+            type="submit"
+            variant="outline"
+            disabled={!canSave}
+            aria-label="Save display name"
+          >
+            {nameMutation.isPending ? (
+              <LoaderCircle className="animate-spin" />
+            ) : nameMutation.isSuccess && !validation.changed ? (
+              <Check className="text-success" />
+            ) : (
+              "Save"
+            )}
+          </Button>
+        </div>
+        {feedback && (
           <FieldDescription
+            role={feedbackTone === "error" ? "alert" : "status"}
             className={
-              nameMutation.isError
+              feedbackTone === "error"
                 ? "text-xs text-destructive"
-                : nameMutation.isSuccess
-                  ? "text-xs text-primary"
+                : feedbackTone === "success"
+                  ? "text-xs text-success"
                   : "text-xs text-muted-foreground"
             }
           >
             {feedback}
           </FieldDescription>
-        </div>
-        <Button
-          variant="secondary"
-          onClick={() => nameMutation.mutate(name.trim())}
-          disabled={name.trim().length < 3 || nameMutation.isPending}
-        >
-          {nameMutation.isPending ? (
-            <LoaderCircle className="animate-spin" />
-          ) : (
-            <Save />
-          )}
-        </Button>
-      </div>
-    </Field>
+        )}
+      </Field>
+    </form>
   );
 }
